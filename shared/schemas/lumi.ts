@@ -629,3 +629,43 @@ export const lumiActivitySchema = z.object({
     .nullable(),
 })
 export type LumiActivity = z.infer<typeof lumiActivitySchema>
+
+/* ───────────────────────── Reproductor de la tarjeta musical ───────────────────────── */
+
+/** Controles de la música de Lumia en el equipo (Server: `POST /admin/lumi/music/control`). */
+export const LUMI_MUSIC_CONTROL_ACTIONS = ['status', 'pause', 'resume', 'next', 'previous', 'seek', 'volume'] as const
+export type LumiMusicControlAction = (typeof LUMI_MUSIC_CONTROL_ACTIONS)[number]
+
+/** Mismas reglas que el Server y el agente: cada acción con exactamente sus valores. */
+export const lumiMusicControlInputSchema = z
+  .object({
+    deviceId: z.string().regex(/^dev_[a-z0-9]{8,64}$/),
+    action: z.enum(LUMI_MUSIC_CONTROL_ACTIONS),
+    seconds: z.number().int().min(-600).max(600).optional(),
+    volume: z.number().int().min(0).max(100).optional(),
+    change: z.number().int().min(-100).max(100).optional(),
+  })
+  .strict()
+export type LumiMusicControlInput = z.infer<typeof lumiMusicControlInputSchema>
+
+/** Estado del reproductor tal como lo verificó el agente tras la acción. */
+export const lumiMusicPlayerSchema = z.object({
+  action: z.string().max(16).optional(),
+  video_id: z.string().max(16).nullable().optional(),
+  title: z.string().max(300).optional(),
+  position_s: z.number().optional(),
+  duration_s: z.number().optional(),
+  paused: z.boolean().nullable().optional(),
+  volume: z.number().nullable().optional(),
+  muted: z.boolean().optional(),
+  ad: z.boolean().optional(),
+})
+export type LumiMusicPlayer = z.infer<typeof lumiMusicPlayerSchema>
+
+export const lumiMusicControlResultSchema = z.object({
+  ok: z.boolean(),
+  message: z.string().max(600),
+  code: z.string().max(64).nullable(),
+  player: lumiMusicPlayerSchema.nullable(),
+})
+export type LumiMusicControlResult = z.infer<typeof lumiMusicControlResultSchema>

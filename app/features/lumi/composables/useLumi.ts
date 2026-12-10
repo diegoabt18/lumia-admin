@@ -3,6 +3,9 @@ import type {
   LumiConversationDetail,
   LumiConversationSummary,
   LumiMessage,
+  LumiMusicControlAction,
+  LumiMusicControlResult,
+  LumiMusicPlayer,
   LumiMusicPlaybackEvent,
   LumiMusicPlaybackResult,
   LumiMusicPlaybackState,
@@ -57,6 +60,39 @@ export interface LumiMusicPlaybackView {
   tab: 'reused' | 'created' | null
 }
 
+/**
+ * Reproductor de la tarjeta: lo último que verificó el agente y cuándo. Entre consultas la posición
+ * avanza en el navegador; cada botón o refresco vuelve a sincronizarla con el equipo.
+ */
+export interface LumiMusicPlayerView {
+  title: string
+  videoId: string | null
+  /** Segundos en `syncedAt`. */
+  position: number
+  duration: number
+  paused: boolean
+  volume: number | null
+  muted: boolean
+  ad: boolean
+  /** Momento (ms) de la última lectura verificada. */
+  syncedAt: number
+  /** Acción en curso: los botones esperan su respuesta. */
+  busy: LumiMusicControlAction | null
+  /** Resultado de la última acción (o su error real). */
+  message: string | null
+  error: boolean
+  /** Ya no hay música de Lumia en el equipo (navegador cerrado o sin vídeo). */
+  gone: boolean
+}
+
+/** Un control del reproductor, con exactamente los valores de su acción. */
+export interface LumiMusicControl {
+  action: LumiMusicControlAction
+  seconds?: number
+  volume?: number
+  change?: number
+}
+
 /** Vídeos de una búsqueda dudosa para que el usuario elija. Solo en pantalla. */
 export interface LumiMusicCandidatesView {
   queryId: string
@@ -77,6 +113,8 @@ export interface LumiMusicCandidatesView {
   status: LumiMusicPlaybackStatus
   statusMessage: string | null
   playback: LumiMusicPlaybackView | null
+  /** Controles de la música elegida, cuando el equipo confirmó que suena. */
+  player: LumiMusicPlayerView | null
 }
 
 /** Mensaje mostrado en el panel. Los estados transitorios solo existen en el navegador. */
@@ -361,6 +399,7 @@ export function useLumi() {
                 status: 'idle',
                 statusMessage: null,
                 playback: null,
+                player: null,
               },
             })
           } else if (event.type === 'references') {
@@ -483,6 +522,86 @@ export function useLumi() {
     }
     if (result.state) applyPlaybackState(messageKey, { ...result, state: result.state })
     patchMusicCandidates(messageKey, { status: result.status, statusMessage: result.message })
+    // Suena: la tarjeta pasa a ser el reproductor, con el estado real del equipo.
+    if (result.status === 'playing' || result.status === 'partial') {
+      await controlMusic(messageKey, { action: 'status' }, { silent: true })
+    }
+  }
+
+  const EMPTY_PLAYER: LumiMusicPlayerView = {
+    title: '',
+    videoId: null,
+    position: 0,
+    duration: 0,
+    paused: false,
+    volume: null,
+    muted: false,
+    ad: false,
+    syncedAt: 0,
+    busy: null,
+    message: null,
+    error: false,
+    gone: false,
+  }
+
+  function patchMusicPlayer(messageKey: string, patch: Partial<LumiMusicPlayerView>) {
+    const current = messages.value.find((m) => m.key === messageKey)?.musicCandidates
+    if (current) patchMusicCandidates(messageKey, { player: { ...(current.player ?? EMPTY_PLAYER), ...patch } })
+  }
+
+  /** Estado verificado por el agente → reproductor de la tarjeta. */
+  function playerFrom(player: LumiMusicPlayer): Partial<LumiMusicPlayerView> {
+    return {
+      ...(player.title !== undefined ? { title: player.title } : {}),
+      ...(player.video_id !== undefined ? { videoId: player.video_id } : {}),
+      ...(player.position_s !== undefined ? { position: player.position_s } : {}),
+      ...(player.duration_s !== undefined ? { duration: player.duration_s } : {}),
+      ...(player.paused !== undefined && player.paused !== null ? { paused: player.paused } : {}),
+      ...(player.volume !== undefined ? { volume: player.volume } : {}),
+      ...(player.muted !== undefined ? { muted: player.muted } : {}),
+      ...(player.ad !== undefined ? { ad: player.ad } : {}),
+      syncedAt: Date.now(),
+      gone: false,
+    }
+  }
+
+  /**
+   * Botón del reproductor (o refresco de su estado). Una acción a la vez por tarjeta; la tarjeta solo
+   * muestra lo que el agente verificó. `silent`: refresco periódico, sin mensaje salvo que la música
+   * ya no esté en el equipo.
+   */
+  async function controlMusic(messageKey: string, control: LumiMusicControl, options: { silent?: boolean } = {}) {
+    const view = messages.value.find((m) => m.key === messageKey)?.musicCandidates
+    if (!view?.deviceId || view.player?.busy) return
+    patchMusicPlayer(messageKey, {
+      busy: control.action,
+      ...(options.silent ? {} : { message: null, error: false }),
+    })
+    try {
+      const result = await request<LumiMusicControlResult>('/api/admin/lumi/music/control', {
+        method: 'POST',
+        body: { deviceId: view.deviceId, ...control },
+      })
+      if (result.ok && result.player) {
+        patchMusicPlayer(messageKey, {
+          ...playerFrom(result.player),
+          busy: null,
+          ...(options.silent || control.action === 'status' ? {} : { message: result.message, error: false }),
+        })
+        return
+      }
+      const gone = result.code === 'NO_MEDIA_TAB'
+      patchMusicPlayer(messageKey, {
+        busy: null,
+        gone,
+        ...(options.silent && !gone ? {} : { message: result.message, error: true }),
+      })
+    } catch (error) {
+      patchMusicPlayer(messageKey, {
+        busy: null,
+        ...(options.silent ? {} : { message: errorText(error), error: true }),
+      })
+    }
   }
 
   /** Detiene la respuesta en curso. El Server cancela la generación y no guarda el turno. */
@@ -628,6 +747,7 @@ export function useLumi() {
     send,
     answerConfirmation,
     selectMusicCandidate,
+    controlMusic,
     stop,
     retryLast,
     newChat,

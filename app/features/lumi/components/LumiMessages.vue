@@ -78,6 +78,8 @@
           v-else-if="message.musicCandidates && message.state === 'done'"
           :candidates="message.musicCandidates"
           @select="(candidateId) => lumi.selectMusicCandidate(message.key, candidateId)"
+          @control="(control) => lumi.controlMusic(message.key, control)"
+          @refresh="lumi.controlMusic(message.key, { action: 'status' }, { silent: true })"
         />
 
         <div v-else class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-bl-md border border-lumia-ink/10 bg-white px-3.5 py-2.5 text-[14px] leading-relaxed text-lumia-ink">

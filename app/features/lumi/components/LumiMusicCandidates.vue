@@ -78,20 +78,27 @@
     <p v-if="statusLine" class="mt-2 text-[12px] leading-snug" :class="statusClass" role="status" aria-live="polite">
       {{ statusLine }}
     </p>
+
+    <LumiMusicPlayer
+      v-if="sounding && candidates.player && candidates.deviceId"
+      :player="candidates.player"
+      @control="(control) => emit('control', control)"
+      @refresh="emit('refresh')"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { IconAlertTriangle, IconBrandYoutube, IconCheck, IconPlayerPlayFilled, IconX } from '@tabler/icons-vue'
 import type { LumiMusicPlaybackState } from '#shared/schemas/lumi'
-import type { LumiMusicCandidatesView } from '~/features/lumi/composables/useLumi'
+import type { LumiMusicCandidatesView, LumiMusicControl } from '~/features/lumi/composables/useLumi'
 
 /**
  * Vídeos de una búsqueda de música dudosa. La tarjeta solo envía la elección: el Server la valida,
  * la ejecuta en el equipo y va informando los estados que comprobó el agente hasta el resultado.
  */
 const props = defineProps<{ candidates: LumiMusicCandidatesView }>()
-const emit = defineEmits<{ select: [candidateId: string] }>()
+const emit = defineEmits<{ select: [candidateId: string]; control: [control: LumiMusicControl]; refresh: [] }>()
 
 const headingId = useId()
 const list = ref<HTMLUListElement | null>(null)
