@@ -197,7 +197,7 @@ export async function rawServerStream(event: H3Event, path: string, req: Upstrea
   const config = useRuntimeConfig()
   const requestId = randomUUID()
   const url = buildUrl(path, req.query)
-  const timeoutMs = Number(config.apiTimeoutMs) > 0 ? Number(config.apiTimeoutMs) : 15000
+  const timeoutMs = req.timeoutMs && req.timeoutMs > 0 ? req.timeoutMs : Number(config.apiTimeoutMs) > 0 ? Number(config.apiTimeoutMs) : 15000
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)

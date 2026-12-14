@@ -1,6 +1,6 @@
 import { lumiChatInputSchema } from '#shared/schemas/lumi'
 import { serverStream } from '../../../../utils/server-api'
-import { throwBffError, toBffError } from '../../../../utils/upstream'
+import { AI_GENERATION_TIMEOUT_MS, throwBffError, toBffError } from '../../../../utils/upstream'
 import { readValidatedJson } from '../../../../utils/validation'
 
 /**
@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
 
   let upstream: Response
   try {
-    upstream = await serverStream(event, '/api/admin/lumi/chat/stream', { method: 'POST', body: input })
+    upstream = await serverStream(event, '/api/admin/lumi/chat/stream', { method: 'POST', body: input, timeoutMs: AI_GENERATION_TIMEOUT_MS })
   } catch (error) {
     toBffError(error)
   }
