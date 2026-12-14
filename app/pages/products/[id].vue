@@ -210,8 +210,9 @@ const [brand] = defineField('brand')
 const [status] = defineField('status')
 const [taxRate] = defineField('taxRate')
 const [description] = defineField('description')
+const [highlights] = defineField('highlights')
 /** Objeto plano con refs: el template no las desenvuelve al pasarlo como prop. */
-const formFields = { name, slug, categoryId, subcategoryId, brand, status, taxRate, description }
+const formFields = { name, slug, categoryId, subcategoryId, brand, status, taxRate, description, highlights }
 
 // ---------- Ejes de opciones ----------
 const optionAxes = ref<OptionAxis[]>([])
@@ -229,6 +230,7 @@ function resetFromProduct() {
       status: p.status,
       taxRate: p.taxRate === null ? '' : String(p.taxRate),
       description: p.description ?? '',
+      highlights: (p.highlights ?? []).join('\n'),
     },
   })
   optionAxes.value = p.optionAxes ? JSON.parse(JSON.stringify(p.optionAxes)) : []
@@ -262,6 +264,14 @@ function buildPatch(values: ReturnType<typeof productFormSchema.parse>, p: Produ
   if (values.status !== p.status) patch.status = values.status
   const tax = values.taxRate === '' ? null : Number(values.taxRate)
   if (tax !== p.taxRate) patch.tax_rate = tax
+  const currentHighlights = (p.highlights ?? []).join('\n')
+  if ((values.highlights ?? '') !== currentHighlights) {
+    patch.highlights = (values.highlights ?? '')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 8)
+  }
 
   // Comparar optionAxes con deep equality
   const currentAxesJson = JSON.stringify(p.optionAxes ?? [])

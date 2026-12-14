@@ -37,6 +37,8 @@ export const productFormSchema = z.object({
   status: z.enum(['active', 'inactive']),
   taxRate: taxRateText,
   description: z.string().max(8000, 'Máximo 8000 caracteres.'),
+  /** Destacados de la tarjeta (listado): una frase por línea. Se convierte a array al guardar. */
+  highlights: z.string().max(600, 'Máximo 600 caracteres.').optional(),
 })
 export type ProductFormValues = z.infer<typeof productFormSchema>
 
@@ -61,6 +63,7 @@ export const productPatchBodySchema = z
     brand: z.string().max(120).nullable().optional(),
     status: z.enum(['active', 'inactive']).optional(),
     tax_rate: z.number().min(0).max(100).nullable().optional(),
+    highlights: z.array(z.string().max(80)).max(8).nullable().optional(),
     option_axes: z
       .array(z.object({
         name: z.string(),
@@ -113,6 +116,7 @@ const serverProductSchema = z.object({
   createdAt: isoDate,
   updatedAt: isoDate,
   imagePath: z.string().nullable().catch(null),
+  highlights: z.array(z.string()).catch([]),
 })
 
 export const serverProductListSchema = z.object({
@@ -176,6 +180,7 @@ export interface ProductRow {
   brand: string | null
   status: ProductStatus
   taxRate: number | null
+  highlights: string[]
   updatedAt: string | null
 }
 

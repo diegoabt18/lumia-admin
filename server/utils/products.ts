@@ -17,6 +17,7 @@ export function toProductRow(p: ServerProduct): ProductRow {
     brand: p.brand,
     status: p.status,
     taxRate: p.taxRate,
+    highlights: p.highlights,
     updatedAt: p.updatedAt ?? p.createdAt ?? null,
   }
 }

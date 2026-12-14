@@ -107,6 +107,19 @@
         <BaseTextarea :id="id" v-model="fields.description.value" :rows="5" maxlength="8000" :invalid="invalid" :described-by="describedBy" :disabled="disabled" />
       </template>
     </FormField>
+
+    <FormField
+      v-if="fields.highlights"
+      :id="`${idPrefix}-highlights`"
+      label="Destacados de la tarjeta"
+      :error="errors.highlights"
+      hint="Frases cortas que aparecen deslizables al pie de la foto en el listado (una por línea, máx. 8). Ej. «Aroma agradable», «Fácil de usar», «Dura 3 h»."
+      class="sm:col-span-2"
+    >
+      <template #default="{ id, invalid, describedBy }">
+        <BaseTextarea :id="id" v-model="fields.highlights.value" :rows="3" maxlength="600" :invalid="invalid" :described-by="describedBy" :disabled="disabled" />
+      </template>
+    </FormField>
   </div>
 </template>
 
@@ -130,6 +143,7 @@ const props = withDefaults(
       status: Ref<'active' | 'inactive' | undefined>
       taxRate: Ref<string | undefined>
       description: Ref<string | undefined>
+      highlights?: Ref<string | undefined>
     }
     errors: Partial<Record<string, string>>
     showSlug?: boolean
