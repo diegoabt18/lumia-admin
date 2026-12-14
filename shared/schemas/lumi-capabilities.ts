@@ -79,6 +79,7 @@ export const CAPABILITY_MODULES = [
   'notificaciones',
   'iniciativas',
   'musica',
+  'equipo',
   'none',
 ] as const
 export type CapabilityModule = (typeof CAPABILITY_MODULES)[number]
@@ -101,6 +102,7 @@ export const CAPABILITY_MODULE_LABELS: Record<CapabilityModule, string> = {
   notificaciones: 'Notificaciones',
   iniciativas: 'Iniciativas',
   musica: 'Música',
+  equipo: 'Equipos de escritorio',
   none: 'Sin módulo',
 }
 
